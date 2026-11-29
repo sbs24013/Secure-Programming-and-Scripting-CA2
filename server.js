@@ -11,7 +11,7 @@
 const express = require("express");
 const cookieParser = require("cookie-parser");
 const jwt = require("jsonwebtoken");
-const crypto = require("crypto");
+// const crypto = require("crypto");
 const { exec } = require("child_process");
 const path = require("path");
 const Database = require("better-sqlite3");
@@ -35,7 +35,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(cookieParser());
 
-const md5 = (s) => crypto.createHash("md5").update(s).digest("hex");
+// const md5 = (s) => crypto.createHash("md5").update(s).digest("hex");
 
 function currentUser(req) {
   const t = req.cookies.token;
@@ -201,7 +201,7 @@ app.get("/login", (req, res) =>
 //   }
 // });
 
-app.post("/login", (req, res, next) => {
+app.post("/login", async (req, res, next) => {
   try {
     if (!JWT_SECRET) {
       return res.status(500).send("Authentication is not configured");
@@ -213,19 +213,33 @@ app.post("/login", (req, res, next) => {
     const password =
       typeof req.body.password === "string" ? req.body.password : "";
 
+    // const row = db
+    //   .prepare(
+    //     `SELECT id, name, role
+    //      FROM users
+    //      WHERE username = ? AND password = ?`,
+    //   )
+    //   .get(username, md5(password));
+
+    // if (!row) {
+    //   const exists = db
+    //     .prepare("SELECT 1 FROM users WHERE username = ?")
+    //     .get(username);
+
+    //   return res.redirect(
+    //     "/login?e=" + encodeURIComponent("Invalid username or password."),
+    //   );
+    // }
+
     const row = db
       .prepare(
-        `SELECT id, name, role
-         FROM users
-         WHERE username = ? AND password = ?`,
+        `SELECT id, name, role, password
+     FROM users
+     WHERE username = ?`,
       )
-      .get(username, md5(password));
+      .get(username);
 
-    if (!row) {
-      const exists = db
-        .prepare("SELECT 1 FROM users WHERE username = ?")
-        .get(username);
-
+    if (!row || !(await bcrypt.compare(password, row.password))) {
       return res.redirect(
         "/login?e=" + encodeURIComponent("Invalid username or password."),
       );

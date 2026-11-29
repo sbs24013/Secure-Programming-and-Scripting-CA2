@@ -3,13 +3,14 @@ const Database = require("better-sqlite3");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const crypto = require("crypto");
+// const crypto = require("crypto");
+const bcrypt = require("bcrypt");
 
 let app;
 let db;
 let tempDir;
 
-const md5 = (value) => crypto.createHash("md5").update(value).digest("hex");
+// const md5 = (value) => crypto.createHash("md5").update(value).digest("hex");
 
 beforeAll(() => {
   // Create an isolated temporary database for tests.
@@ -45,9 +46,25 @@ beforeAll(() => {
     VALUES (?, ?, ?, ?)
   `);
 
-  insertUser.run("jdoe", md5("password1"), "Jane Doe", "staff");
-  insertUser.run("rsmith", md5("letmein"), "Rob Smith", "staff");
-  insertUser.run("admin", md5("admin"), "System Admin", "admin");
+  // insertUser.run("jdoe", md5("password1"), "Jane Doe", "staff");
+  // insertUser.run("rsmith", md5("letmein"), "Rob Smith", "staff");
+  // insertUser.run("admin", md5("admin"), "System Admin", "admin");
+
+  insertUser.run("jdoe", bcrypt.hashSync("password1", 12), "Jane Doe", "staff");
+
+  insertUser.run(
+    "rsmith",
+    bcrypt.hashSync("letmein", 12),
+    "Rob Smith",
+    "staff",
+  );
+
+  insertUser.run(
+    "admin",
+    bcrypt.hashSync("admin", 12),
+    "System Admin",
+    "admin",
+  );
 
   const insertClaim = db.prepare(`
     INSERT INTO claims (user_id, merchant, amount, note, status)
