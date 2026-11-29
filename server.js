@@ -17,7 +17,11 @@ const path = require("path");
 const Database = require("better-sqlite3");
 
 const app = express();
-const db = new Database(path.join(__dirname, "expenses.db"));
+
+// const db = new Database(path.join(__dirname, "expenses.db"));
+// ca2: use DB_PATH for testing
+const dbPath = process.env.DB_PATH || path.join(__dirname, "expenses.db");
+const db = new Database(dbPath);
 
 // const JWT_SECRET = "meridian-dev-key";
 
@@ -332,6 +336,9 @@ app.get("/go", (req, res) => res.redirect(req.query.next || "/"));
 //   }),
 // );
 
-app.listen(3000, "127.0.0.1", () =>
-  console.log("Meridian Expenses (vulnerable) on http://127.0.0.1:3000"),
-);
+// app.listen(3000, "127.0.0.1", () =>
+//   console.log("Meridian Expenses (vulnerable) on http://127.0.0.1:3000"),
+// );
+
+// export app and DB, don't run server directly
+module.exports = { app, db };
