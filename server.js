@@ -250,8 +250,31 @@ app.post("/claim/new", requireAuth, (req, res) => {
 // no authentication, not file whitelist, path traversal possible
 // aim - requireAuth, only allow files in recurse receipts folder, no path traversal, 404 for not found, 404 for not allowed
 
-app.get("/receipt", (req, res) => {
-  res.sendFile(path.join(__dirname, "receipts", req.query.f || ""));
+// app.get("/receipt", (req, res) => {
+//   res.sendFile(path.join(__dirname, "receipts", req.query.f || ""));
+// });
+
+// requireAuth: Only authenticated users can request receipts.
+app.get("/receipt", requireAuth, (req, res) => {
+  const filename = req.query.f;
+
+  // Only accept a single safe receipt filename.
+  // Regex allowlist: Only allow filenames from claim-1.txt to claim-5.txt.
+  if (typeof filename !== "string" || !/^claim-[1-5]\.txt$/.test(filename)) {
+    // Invalid filename: Return HTTP 400 (Bad Request).
+    return res.status(400).send("Invalid receipt filename");
+  }
+
+  const receiptPath = path.join(__dirname, "receipts", filename);
+
+  res.sendFile(receiptPath, (err) => {
+    if (err) {
+      if (!res.headersSent) {
+        // File not found: Return HTTP 404 (Not Found).
+        res.status(err.statusCode || 404).send("Receipt not found");
+      }
+    }
+  });
 });
 
 // app.get("/export", (req, res) => {
