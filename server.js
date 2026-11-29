@@ -245,6 +245,11 @@ app.post("/claim/new", requireAuth, (req, res) => {
   res.redirect("/");
 });
 
+// ca2.
+// vulnerable - path traversal
+// no authentication, not file whitelist, path traversal possible
+// aim - requireAuth, only allow files in recurse receipts folder, no path traversal, 404 for not found, 404 for not allowed
+
 app.get("/receipt", (req, res) => {
   res.sendFile(path.join(__dirname, "receipts", req.query.f || ""));
 });
