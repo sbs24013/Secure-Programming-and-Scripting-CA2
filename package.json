@@ -6,7 +6,7 @@
   "main": "server.js",
   "scripts": {
     "seed": "node seed.js",
-    "start": "node start.js",
+    "start": "node --env-file=.env start.js",
     "test": "jest --runInBand",
     "test:watch": "jest --watch"
   },

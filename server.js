@@ -11,7 +11,7 @@
 const express = require("express");
 const cookieParser = require("cookie-parser");
 const jwt = require("jsonwebtoken");
-// const crypto = require("crypto");
+const crypto = require("crypto");
 const { exec } = require("child_process");
 const path = require("path");
 const Database = require("better-sqlite3");
@@ -35,7 +35,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(cookieParser());
 
-// const md5 = (s) => crypto.createHash("md5").update(s).digest("hex");
+const md5 = (s) => crypto.createHash("md5").update(s).digest("hex");
 
 function currentUser(req) {
   const t = req.cookies.token;
@@ -239,9 +239,37 @@ app.post("/login", async (req, res, next) => {
       )
       .get(username);
 
-    if (!row || !(await bcrypt.compare(password, row.password))) {
+    // if (!row || !(await bcrypt.compare(password, row.password))) {
+    //   return res.redirect(
+    //     "/login?e=" + encodeURIComponent("Invalid username or password."),
+    //   );
+    // }
+
+    if (!row) {
       return res.redirect(
         "/login?e=" + encodeURIComponent("Invalid username or password."),
+      );
+    }
+
+    const isBcrypt = /^\$2[aby]\$/.test(row.password);
+
+    const passwordIsValid = isBcrypt
+      ? await bcrypt.compare(password, row.password)
+      : md5(password) === row.password;
+
+    if (!passwordIsValid) {
+      return res.redirect(
+        "/login?e=" + encodeURIComponent("Invalid username or password."),
+      );
+    }
+
+    // Upgrade legacy MD5 password hashes after successful login.
+    if (!isBcrypt) {
+      const newHash = await bcrypt.hash(password, 12);
+
+      db.prepare("UPDATE users SET password = ? WHERE id = ?").run(
+        newHash,
+        row.id,
       );
     }
 
