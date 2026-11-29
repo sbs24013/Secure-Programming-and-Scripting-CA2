@@ -367,7 +367,36 @@ app.get("/admin/users", requireAuth, requireAdmin, (req, res) => {
   res.render("admin", { users: rows });
 });
 
-app.get("/go", (req, res) => res.redirect(req.query.next || "/"));
+// CA2. open redirect vulnerability
+// app.get("/go", (req, res) => res.redirect(req.query.next || "/"));
+
+app.get("/go", (req, res) => {
+  const next = req.query.next;
+  const baseUrl = "http://localhost";
+
+  // Default destination is always the application home page.
+  let destination = "/";
+
+  if (
+    typeof next === "string" &&
+    next.startsWith("/") &&
+    !next.startsWith("//") &&
+    !next.includes("\\")
+  ) {
+    try {
+      const parsed = new URL(next, baseUrl);
+
+      // Only allow destinations that resolve to the same origin.
+      if (parsed.origin === baseUrl) {
+        destination = next;
+      }
+    } catch {
+      // Keep the safe default destination.
+    }
+  }
+
+  res.redirect(destination);
+});
 
 // app.get("/debug/config", (req, res) =>
 //   res.json({
