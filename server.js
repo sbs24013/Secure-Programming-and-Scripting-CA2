@@ -158,8 +158,55 @@ app.get("/login", (req, res) =>
 //   }
 // });
 
+// app.post("/login", (req, res, next) => {
+//   try {
+//     const username =
+//       typeof req.body.username === "string" ? req.body.username : "";
+
+//     const password =
+//       typeof req.body.password === "string" ? req.body.password : "";
+
+//     const row = db
+//       .prepare(
+//         `SELECT id, name, role
+//          FROM users
+//          WHERE username = ? AND password = ?`,
+//       )
+//       .get(username, md5(password));
+
+//     if (!row) {
+//       const exists = db
+//         .prepare("SELECT 1 FROM users WHERE username = ?")
+//         .get(username);
+
+//       return res.redirect(
+//         "/login?e=" +
+//           encodeURIComponent(exists ? "Wrong password." : "No such user."),
+//       );
+//     }
+
+//     const token = jwt.sign(
+//       {
+//         uid: row.id,
+//         name: row.name,
+//         role: row.role,
+//       },
+//       JWT_SECRET,
+//     );
+
+//     res.cookie("token", token);
+//     res.redirect("/");
+//   } catch (err) {
+//     next(err);
+//   }
+// });
+
 app.post("/login", (req, res, next) => {
   try {
+    if (!JWT_SECRET) {
+      return res.status(500).send("Authentication is not configured");
+    }
+
     const username =
       typeof req.body.username === "string" ? req.body.username : "";
 
@@ -180,8 +227,7 @@ app.post("/login", (req, res, next) => {
         .get(username);
 
       return res.redirect(
-        "/login?e=" +
-          encodeURIComponent(exists ? "Wrong password." : "No such user."),
+        "/login?e=" + encodeURIComponent("Invalid username or password."),
       );
     }
 
@@ -192,9 +238,19 @@ app.post("/login", (req, res, next) => {
         role: row.role,
       },
       JWT_SECRET,
+      {
+        algorithm: "HS256",
+        expiresIn: "1h",
+      },
     );
 
-    res.cookie("token", token);
+    res.cookie("token", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: 60 * 60 * 1000,
+    });
+
     res.redirect("/");
   } catch (err) {
     next(err);

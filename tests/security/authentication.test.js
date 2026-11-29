@@ -39,4 +39,36 @@ describe("Authentication security tests", () => {
     expect(response.status).toBe(302);
     expect(response.headers.location).toBe("/login");
   });
+
+  // JWP
+  test("login cookie includes secure attributes", async () => {
+    const response = await request(app)
+      .post("/login")
+      .type("form")
+      .send({ username: "jdoe", password: "password1" });
+
+    const cookie = response.headers["set-cookie"][0];
+
+    expect(cookie).toMatch(/HttpOnly/i);
+    expect(cookie).toMatch(/SameSite=Lax/i);
+    expect(cookie).toMatch(/Max-Age=3600/i);
+  });
+
+  test("login JWT contains an expiry timestamp", async () => {
+    const response = await request(app)
+      .post("/login")
+      .type("form")
+      .send({ username: "jdoe", password: "password1" });
+
+    const cookie = response.headers["set-cookie"][0];
+    const token = cookie.match(/token=([^;]+)/)[1];
+
+    const payload = JSON.parse(
+      Buffer.from(token.split(".")[1], "base64url").toString("utf8"),
+    );
+
+    expect(payload.exp).toBeDefined();
+    expect(payload.iat).toBeDefined();
+    expect(payload.exp - payload.iat).toBe(3600);
+  });
 });
