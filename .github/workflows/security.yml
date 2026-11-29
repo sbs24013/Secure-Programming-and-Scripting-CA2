@@ -1,0 +1,56 @@
+
+name: Meridian Expenses Security Pipeline
+
+on:
+  push:
+    branches:
+      - main
+      - ca2-security-pipeline
+  pull_request:
+    branches:
+      - main
+      - ca2-security-pipeline
+
+permissions:
+  contents: read
+
+jobs:
+  security:
+    name: Automated Security Checks
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Semgrep SAST
+        run: |
+          python -m pip install semgrep
+          semgrep scan \
+            --config security/semgrep.yml \
+            --metrics=off \
+            server.js start.js seed.js
+
+      - name: Run production dependency audit
+        run: npm audit --omit=dev
+
+      - name: Run full dependency audit (warning only)
+        continue-on-error: true
+        run: npm audit
+
+      - name: Run Gitleaks secret detection
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Run custom security tests
+        run: npm test

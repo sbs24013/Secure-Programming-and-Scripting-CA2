@@ -1,0 +1,33 @@
+rules:
+  - id: express-hardcoded-jwt-secret
+    languages: [javascript]
+    severity: ERROR
+    message: "JWT secrets must be loaded from a secure environment variable."
+    patterns:
+      - pattern: jwt.sign(..., "$SECRET", ...)
+    metadata:
+      category: security
+      technology: [express, jwt]
+      cwe: "CWE-798"
+
+  - id: nodejs-eval-use
+    languages: [javascript]
+    severity: ERROR
+    message: "Avoid eval() because it can execute attacker-controlled code."
+    pattern: eval(...)
+    metadata:
+      category: security
+      cwe: "CWE-95"
+
+  - id: express-response-sendfile-user-input
+    languages: [javascript]
+    severity: ERROR
+    message: "Do not pass unvalidated user input to sendFile()."
+    patterns:
+      - pattern: $RES.sendFile($PATH)
+      - metavariable-pattern:
+          metavariable: $PATH
+          pattern: $REQ.$FIELD
+    metadata:
+      category: security
+      cwe: "CWE-22"

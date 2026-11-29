@@ -11,7 +11,7 @@
 const express = require("express");
 const cookieParser = require("cookie-parser");
 const jwt = require("jsonwebtoken");
-const crypto = require("crypto");
+// const crypto = require("crypto");
 const { exec } = require("child_process");
 const path = require("path");
 const Database = require("better-sqlite3");
@@ -35,7 +35,8 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(cookieParser());
 
-const md5 = (s) => crypto.createHash("md5").update(s).digest("hex");
+// for migration
+// const md5 = (s) => crypto.createHash("md5").update(s).digest("hex");
 
 function currentUser(req) {
   const t = req.cookies.token;

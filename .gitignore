@@ -1,4 +1,22 @@
-node_modules
-.env.DS_Store
+
+# Dependencies
+node_modules/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Local databases and backups
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.backup
+
+# macOS
 .DS_Store
-DS_Store
+
+# Logs
+*.log
+npm-debug.log*
