@@ -331,7 +331,20 @@ app.get("/export", requireAuth, requireAdmin, (req, res) => {
 //   res.redirect("/");
 // });
 
-app.post("/profile", (req, res) => {
+// app.post("/profile", (req, res) => {
+//   const name = typeof req.body.name === "string" ? req.body.name.trim() : "";
+
+//   if (!name || name.length > 100) {
+//     return res.status(400).send("Invalid name");
+//   }
+
+//   db.prepare("UPDATE users SET name = ? WHERE id = ?").run(name, req.user.uid);
+
+//   res.redirect("/");
+// });
+
+// ca2. requireAuth; run auth middleware first, then profile update when authorization is successful.
+app.post("/profile", requireAuth, (req, res) => {
   const name = typeof req.body.name === "string" ? req.body.name.trim() : "";
 
   if (!name || name.length > 100) {
