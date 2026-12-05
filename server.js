@@ -314,28 +314,28 @@ app.get("/logout", (req, res) => {
 // });
 
 // FIXED: Safe Version
-// app.get("/claim/:id", requireAuth, (req, res) => {
-//   const row = db
-//     .prepare("SELECT * FROM claims WHERE id = ? AND user_id = ?")
-//     .get(req.params.id, req.user.uid);
-//   if (!row) {
-//     return res.status(404).send("Not found");
-//   }
-//   res.render("claim", { c: row });
-// });
-
-// INTENTIONALLY VULNERABLE — IDOR testing only
 app.get("/claim/:id", requireAuth, (req, res) => {
   const row = db
-    .prepare("SELECT * FROM claims WHERE id = ?")
-    .get(req.params.id);
-
+    .prepare("SELECT * FROM claims WHERE id = ? AND user_id = ?")
+    .get(req.params.id, req.user.uid);
   if (!row) {
     return res.status(404).send("Not found");
   }
-
   res.render("claim", { c: row });
 });
+
+// INTENTIONALLY VULNERABLE — IDOR testing only
+// app.get("/claim/:id", requireAuth, (req, res) => {
+//   const row = db
+//     .prepare("SELECT * FROM claims WHERE id = ?")
+//     .get(req.params.id);
+
+//   if (!row) {
+//     return res.status(404).send("Not found");
+//   }
+
+//   res.render("claim", { c: row });
+// });
 
 // app.post("/claim/new", (req, res) => {
 //   const u = currentUser(req);
@@ -473,18 +473,18 @@ app.post("/profile", requireAuth, (req, res) => {
 // });
 
 // Safe version: Only allow access to the admin users page for authenticated users with the "admin" role.
-// app.get("/admin/users", requireAuth, requireAdmin, (req, res) => {
-//   const rows = db.prepare("SELECT id, username, name, role FROM users").all();
-
-//   res.render("admin", { users: rows });
-// });
-
-// INTENTIONALLY VULNERABLE — RBAC testing only
-app.get("/admin/users", requireAuth, (req, res) => {
+app.get("/admin/users", requireAuth, requireAdmin, (req, res) => {
   const rows = db.prepare("SELECT id, username, name, role FROM users").all();
 
   res.render("admin", { users: rows });
 });
+
+// INTENTIONALLY VULNERABLE — RBAC testing only
+// app.get("/admin/users", requireAuth, (req, res) => {
+//   const rows = db.prepare("SELECT id, username, name, role FROM users").all();
+
+//   res.render("admin", { users: rows });
+// });
 
 // CA2. open redirect vulnerability
 // app.get("/go", (req, res) => res.redirect(req.query.next || "/"));
